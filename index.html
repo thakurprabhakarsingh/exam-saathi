@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ExamSaathi — Study &amp; Revision Tracker</title>
   <meta name="description" content="A simple study, unit checklist and revision tracker for AKTU / B.Tech students." />
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("exam-saathi-theme"); } catch (e) {}
+      var theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -14,6 +23,7 @@
         <h1>ExamSaathi</h1>
         <p class="tagline">Unit by unit, paper tak — apni taiyaari saaf dekho.</p>
       </div>
+      <button type="button" id="themeToggle" class="btn btn-theme" aria-pressed="false">🌙 Dark</button>
       <div class="overall" aria-label="Overall progress">
         <div class="overall-numbers">
           <strong id="overallPercent">0%</strong>
@@ -61,7 +71,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p>ExamSaathi v0.1 · Built step by step by Prabhakar Singh · Progress stays in your browser.</p>
+      <p>ExamSaathi v0.2 · Built step by step by Prabhakar Singh · Progress stays in your browser.</p>
     </div>
   </footer>
 

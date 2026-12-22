@@ -8,10 +8,10 @@ Built in small, real steps — one useful improvement at a time.
 - [x] v0.1 — Overall progress bar
 - [x] v0.1 — Custom task list
 - [x] v0.1 — 25-minute focus timer
+- [x] v0.2 — Dark mode toggle, remembered between visits
 
 ## Next
 
-- [ ] Dark mode toggle, remembered between visits
 - [ ] Revision dates: mark a unit revised and see what is due again
 - [ ] PYQ tracker with year-wise practice status
 - [ ] Study streak calendar

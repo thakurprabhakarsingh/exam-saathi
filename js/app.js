@@ -223,6 +223,33 @@ document.getElementById("timerReset").addEventListener("click", () => {
   renderTimer();
 });
 
+// Dark / light theme toggle, remembered between visits.
+const THEME_KEY = "exam-saathi-theme";
+
+function currentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function renderThemeToggle() {
+  const dark = currentTheme() === "dark";
+  const toggle = document.getElementById("themeToggle");
+  toggle.textContent = dark ? "☀️ Light" : "🌙 Dark";
+  toggle.setAttribute("aria-pressed", String(dark));
+  toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+}
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // Theme still applies for this visit if storage is unavailable.
+  }
+  renderThemeToggle();
+});
+
+renderThemeToggle();
 renderSubjects();
 renderOverall();
 renderTasks();

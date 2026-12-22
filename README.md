@@ -8,13 +8,14 @@ ExamSaathi helps a student answer three questions at a glance:
 2. How much of the syllabus is actually complete?
 3. What should I revise or finish next?
 
-## Features (v0.1)
+## Features (v0.2)
 
 - Six B.Tech 3rd-semester subjects with a 5-unit checklist each
 - Previous-year-question (PYQ) practice checkbox per subject
 - Overall progress bar that updates as units are completed
 - Custom task list for today's targets
 - 25-minute focus timer
+- Dark / light mode toggle, remembered between visits (defaults to your system theme)
 - Progress saved in the browser with `localStorage` — no login needed
 - Mobile-friendly layout
 
