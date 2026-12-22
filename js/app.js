@@ -1,0 +1,229 @@
+"use strict";
+
+const SUBJECTS = [
+  { id: "bcs301", code: "BCS301", name: "Data Structure" },
+  { id: "bcs302", code: "BCS302", name: "Computer Organization & Architecture" },
+  { id: "bcs303", code: "BCS303", name: "Discrete Structures & Theory of Logic" },
+  { id: "bas303", code: "BAS303", name: "Mathematics-IV" },
+  { id: "bve301", code: "BVE301", name: "Human Values" },
+  { id: "bcc301", code: "BCC301", name: "Cyber Security" },
+];
+const UNITS_PER_SUBJECT = 5;
+const STORAGE_KEY = "exam-saathi-v1";
+
+function defaultState() {
+  return { units: {}, pyq: {}, tasks: [] };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return {
+      units: parsed.units || {},
+      pyq: parsed.pyq || {},
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+    };
+  } catch {
+    return defaultState();
+  }
+}
+
+let state = loadState();
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function unitKey(subjectId, unit) {
+  return subjectId + "-unit-" + unit;
+}
+
+function subjectDoneCount(subjectId) {
+  let done = 0;
+  for (let unit = 1; unit <= UNITS_PER_SUBJECT; unit += 1) {
+    if (state.units[unitKey(subjectId, unit)]) done += 1;
+  }
+  return done;
+}
+
+function renderSubjects() {
+  const grid = document.getElementById("subjectGrid");
+  grid.innerHTML = "";
+
+  SUBJECTS.forEach((subject) => {
+    const card = document.createElement("article");
+    card.className = "subject-card";
+
+    const title = document.createElement("h3");
+    title.textContent = subject.name;
+    card.appendChild(title);
+
+    const code = document.createElement("p");
+    code.className = "subject-code";
+    code.textContent = subject.code + " · " + subjectDoneCount(subject.id) + "/" + UNITS_PER_SUBJECT + " units";
+    card.appendChild(code);
+
+    const track = document.createElement("div");
+    track.className = "subject-progress";
+    const fill = document.createElement("div");
+    fill.style.width = (subjectDoneCount(subject.id) / UNITS_PER_SUBJECT) * 100 + "%";
+    track.appendChild(fill);
+    card.appendChild(track);
+
+    const list = document.createElement("ul");
+    list.className = "unit-list";
+
+    for (let unit = 1; unit <= UNITS_PER_SUBJECT; unit += 1) {
+      const key = unitKey(subject.id, unit);
+      list.appendChild(
+        checkboxRow("Unit " + unit, Boolean(state.units[key]), (checked) => {
+          state.units[key] = checked;
+          saveState();
+          renderSubjects();
+          renderOverall();
+        })
+      );
+    }
+
+    const pyqRow = checkboxRow("PYQ practice", Boolean(state.pyq[subject.id]), (checked) => {
+      state.pyq[subject.id] = checked;
+      saveState();
+    });
+    pyqRow.classList.add("pyq-row");
+    list.appendChild(pyqRow);
+
+    card.appendChild(list);
+    grid.appendChild(card);
+  });
+}
+
+function checkboxRow(labelText, checked, onChange) {
+  const item = document.createElement("li");
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = checked;
+  const text = document.createElement("span");
+  text.textContent = labelText;
+  if (checked) text.className = "done-text";
+  box.addEventListener("change", () => onChange(box.checked));
+  label.append(box, text);
+  item.appendChild(label);
+  return item;
+}
+
+function renderOverall() {
+  const total = SUBJECTS.length * UNITS_PER_SUBJECT;
+  const done = SUBJECTS.reduce((sum, subject) => sum + subjectDoneCount(subject.id), 0);
+  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+  document.getElementById("overallPercent").textContent = percent + "%";
+  document.getElementById("overallCount").textContent = done + " of " + total + " units done";
+  document.getElementById("overallBar").style.width = percent + "%";
+  document.getElementById("overallBarWrap").setAttribute("aria-valuenow", String(percent));
+}
+
+function renderTasks() {
+  const list = document.getElementById("taskList");
+  list.innerHTML = "";
+  document.getElementById("taskEmpty").style.display = state.tasks.length ? "none" : "";
+
+  state.tasks.forEach((task, index) => {
+    const item = document.createElement("li");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = Boolean(task.done);
+    box.setAttribute("aria-label", "Mark target done");
+    box.addEventListener("change", () => {
+      state.tasks[index].done = box.checked;
+      saveState();
+      renderTasks();
+    });
+
+    const text = document.createElement("span");
+    text.className = "task-text" + (task.done ? " task-done" : "");
+    text.textContent = task.text;
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "task-delete";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Delete target");
+    remove.addEventListener("click", () => {
+      state.tasks.splice(index, 1);
+      saveState();
+      renderTasks();
+    });
+
+    item.append(box, text, remove);
+    list.appendChild(item);
+  });
+}
+
+document.getElementById("taskForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = document.getElementById("taskInput");
+  const text = input.value.trim();
+  if (!text) return;
+  state.tasks.push({ text, done: false });
+  input.value = "";
+  saveState();
+  renderTasks();
+});
+
+document.getElementById("resetProgress").addEventListener("click", () => {
+  if (!window.confirm("Saara unit progress reset kar dein? Tasks bane rahenge.")) return;
+  state.units = {};
+  state.pyq = {};
+  saveState();
+  renderSubjects();
+  renderOverall();
+});
+
+// 25-minute focus timer
+const FOCUS_SECONDS = 25 * 60;
+let secondsLeft = FOCUS_SECONDS;
+let timerId = null;
+
+function renderTimer() {
+  const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+  const seconds = String(secondsLeft % 60).padStart(2, "0");
+  document.getElementById("timerDisplay").textContent = minutes + ":" + seconds;
+  document.getElementById("timerToggle").textContent = timerId ? "Pause" : "Start";
+}
+
+function stopTimer() {
+  if (timerId) window.clearInterval(timerId);
+  timerId = null;
+}
+
+document.getElementById("timerToggle").addEventListener("click", () => {
+  if (timerId) {
+    stopTimer();
+    renderTimer();
+    return;
+  }
+  if (secondsLeft <= 0) secondsLeft = FOCUS_SECONDS;
+  timerId = window.setInterval(() => {
+    secondsLeft -= 1;
+    if (secondsLeft <= 0) {
+      secondsLeft = 0;
+      stopTimer();
+      window.alert("Focus session complete. Chhota break lo, phir agla unit.");
+    }
+    renderTimer();
+  }, 1000);
+  renderTimer();
+});
+
+document.getElementById("timerReset").addEventListener("click", () => {
+  stopTimer();
+  secondsLeft = FOCUS_SECONDS;
+  renderTimer();
+});
+
+renderSubjects();
+renderOverall();
+renderTasks();
+renderTimer();

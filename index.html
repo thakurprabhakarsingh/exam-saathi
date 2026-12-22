@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamSaathi — Study &amp; Revision Tracker</title>
+  <meta name="description" content="A simple study, unit checklist and revision tracker for AKTU / B.Tech students." />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>ExamSaathi</h1>
+        <p class="tagline">Unit by unit, paper tak — apni taiyaari saaf dekho.</p>
+      </div>
+      <div class="overall" aria-label="Overall progress">
+        <div class="overall-numbers">
+          <strong id="overallPercent">0%</strong>
+          <span id="overallCount">0 of 0 units done</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="overallBarWrap">
+          <div class="progress-fill" id="overallBar"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section aria-labelledby="subjectsHeading">
+      <div class="section-head">
+        <h2 id="subjectsHeading">Subjects</h2>
+        <button type="button" id="resetProgress" class="btn btn-ghost">Reset progress</button>
+      </div>
+      <div id="subjectGrid" class="subject-grid"></div>
+    </section>
+
+    <section class="panels" aria-label="Tasks and focus timer">
+      <div class="panel">
+        <h2>Today's targets</h2>
+        <form id="taskForm" class="task-form">
+          <label class="sr-only" for="taskInput">Add a study target</label>
+          <input id="taskInput" type="text" maxlength="120" placeholder="e.g. DSTL Unit 3 numericals" autocomplete="off" />
+          <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+        <ul id="taskList" class="task-list"></ul>
+        <p id="taskEmpty" class="empty-note">No targets yet. Ek chhota target likho aur shuru karo.</p>
+      </div>
+
+      <div class="panel timer-panel">
+        <h2>Focus timer</h2>
+        <p class="timer-display" id="timerDisplay" aria-live="off">25:00</p>
+        <div class="timer-actions">
+          <button type="button" id="timerToggle" class="btn btn-primary">Start</button>
+          <button type="button" id="timerReset" class="btn btn-ghost">Reset</button>
+        </div>
+        <p class="empty-note">25 minute sirf ek unit. Phone side me, timer on.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>ExamSaathi v0.1 · Built step by step by Prabhakar Singh · Progress stays in your browser.</p>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
