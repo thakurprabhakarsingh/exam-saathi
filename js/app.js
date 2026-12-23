@@ -12,7 +12,7 @@ const UNITS_PER_SUBJECT = 5;
 const STORAGE_KEY = "exam-saathi-v1";
 
 function defaultState() {
-  return { units: {}, pyq: {}, tasks: [] };
+  return { units: {}, pyq: {}, tasks: [], revisions: {} };
 }
 
 function loadState() {
@@ -24,6 +24,7 @@ function loadState() {
       units: parsed.units || {},
       pyq: parsed.pyq || {},
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      revisions: parsed.revisions || {},
     };
   } catch {
     return defaultState();
@@ -38,6 +39,38 @@ function saveState() {
 
 function unitKey(subjectId, unit) {
   return subjectId + "-unit-" + unit;
+}
+
+const REVISION_DUE_DAYS = 3;
+
+function todayKey(date) {
+  const d = date || new Date();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + month + "-" + day;
+}
+
+function daysSince(dateKey) {
+  if (!dateKey) return null;
+  const then = new Date(dateKey + "T00:00:00");
+  const now = new Date(todayKey() + "T00:00:00");
+  if (Number.isNaN(then.getTime())) return null;
+  return Math.round((now - then) / 86400000);
+}
+
+function revisionStatus(key) {
+  const days = daysSince(state.revisions[key]);
+  if (days === null) return { label: "Not revised yet", due: true, days: null };
+  if (days <= 0) return { label: "Revised today", due: false, days };
+  const label = days === 1 ? "Revised yesterday" : "Revised " + days + " days ago";
+  return { label: days >= REVISION_DUE_DAYS ? label + " · due again" : label, due: days >= REVISION_DUE_DAYS, days };
+}
+
+function markRevised(key) {
+  state.revisions[key] = todayKey();
+  saveState();
+  renderSubjects();
+  renderRevisionDue();
 }
 
 function subjectDoneCount(subjectId) {
@@ -77,14 +110,28 @@ function renderSubjects() {
 
     for (let unit = 1; unit <= UNITS_PER_SUBJECT; unit += 1) {
       const key = unitKey(subject.id, unit);
-      list.appendChild(
-        checkboxRow("Unit " + unit, Boolean(state.units[key]), (checked) => {
-          state.units[key] = checked;
-          saveState();
-          renderSubjects();
-          renderOverall();
-        })
-      );
+      const row = checkboxRow("Unit " + unit, Boolean(state.units[key]), (checked) => {
+        state.units[key] = checked;
+        saveState();
+        renderSubjects();
+        renderOverall();
+        renderRevisionDue();
+      });
+      if (state.units[key]) {
+        const status = revisionStatus(key);
+        const meta = document.createElement("span");
+        meta.className = "revision-meta" + (status.due ? " revision-due-text" : "");
+        meta.textContent = status.label;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn-revise";
+        button.textContent = "Mark revised";
+        button.setAttribute("aria-label", "Mark " + subject.code + " Unit " + unit + " revised today");
+        button.addEventListener("click", () => markRevised(key));
+        row.classList.add("unit-row");
+        row.append(meta, button);
+      }
+      list.appendChild(row);
     }
 
     const pyqRow = checkboxRow("PYQ practice", Boolean(state.pyq[subject.id]), (checked) => {
@@ -112,6 +159,43 @@ function checkboxRow(labelText, checked, onChange) {
   label.append(box, text);
   item.appendChild(label);
   return item;
+}
+
+function renderRevisionDue() {
+  const list = document.getElementById("revisionList");
+  const empty = document.getElementById("revisionEmpty");
+  if (!list || !empty) return;
+  list.innerHTML = "";
+  const due = [];
+  SUBJECTS.forEach((subject) => {
+    for (let unit = 1; unit <= UNITS_PER_SUBJECT; unit += 1) {
+      const key = unitKey(subject.id, unit);
+      if (!state.units[key]) continue;
+      const status = revisionStatus(key);
+      if (status.due) due.push({ subject, unit, key, status });
+    }
+  });
+  // Never-revised first, then the oldest revision first.
+  due.sort((a, b) => {
+    if (a.status.days === null && b.status.days === null) return 0;
+    if (a.status.days === null) return -1;
+    if (b.status.days === null) return 1;
+    return b.status.days - a.status.days;
+  });
+  empty.style.display = due.length ? "none" : "";
+  due.forEach(({ subject, unit, key, status }) => {
+    const item = document.createElement("li");
+    const text = document.createElement("span");
+    text.className = "task-text";
+    text.textContent = subject.code + " · Unit " + unit + " — " + status.label.toLowerCase();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn-revise";
+    button.textContent = "Mark revised";
+    button.addEventListener("click", () => markRevised(key));
+    item.append(text, button);
+    list.appendChild(item);
+  });
 }
 
 function renderOverall() {
@@ -176,9 +260,11 @@ document.getElementById("resetProgress").addEventListener("click", () => {
   if (!window.confirm("Saara unit progress reset kar dein? Tasks bane rahenge.")) return;
   state.units = {};
   state.pyq = {};
+  state.revisions = {};
   saveState();
   renderSubjects();
   renderOverall();
+  renderRevisionDue();
 });
 
 // 25-minute focus timer
@@ -252,5 +338,6 @@ document.getElementById("themeToggle").addEventListener("click", () => {
 renderThemeToggle();
 renderSubjects();
 renderOverall();
+renderRevisionDue();
 renderTasks();
 renderTimer();

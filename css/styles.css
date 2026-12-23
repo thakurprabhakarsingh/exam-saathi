@@ -215,3 +215,24 @@ h2 { margin: 0 0 1rem; font-size: 1.3rem; }
   align-self: flex-start;
 }
 .btn-theme:hover { background: rgba(255, 255, 255, 0.12); }
+
+.revision-panel { margin-top: 1.75rem; }
+.revision-note { margin-top: -0.4rem; }
+.revision-list:empty { margin-top: 0; }
+.unit-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.unit-row label { flex: 1 1 auto; }
+.revision-meta { color: var(--muted); font-size: 0.82rem; }
+.revision-due-text { color: var(--accent); font-weight: 600; }
+.btn-revise {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  flex: none;
+}
+.btn-revise:hover { background: var(--bg); border-color: var(--green); color: var(--green); }
