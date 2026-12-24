@@ -9,10 +9,12 @@ const SUBJECTS = [
   { id: "bcc301", code: "BCC301", name: "Cyber Security" },
 ];
 const UNITS_PER_SUBJECT = 5;
+// Previous-year papers worth practising, newest first.
+const PYQ_YEARS = [2026, 2025, 2024, 2023, 2022];
 const STORAGE_KEY = "exam-saathi-v1";
 
 function defaultState() {
-  return { units: {}, pyq: {}, tasks: [], revisions: {} };
+  return { units: {}, pyq: {}, pyqYears: {}, tasks: [], revisions: {} };
 }
 
 function loadState() {
@@ -23,6 +25,7 @@ function loadState() {
     return {
       units: parsed.units || {},
       pyq: parsed.pyq || {},
+      pyqYears: parsed.pyqYears || {},
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       revisions: parsed.revisions || {},
     };
@@ -81,6 +84,59 @@ function subjectDoneCount(subjectId) {
   return done;
 }
 
+function pyqDoneCount(subjectId) {
+  const years = state.pyqYears[subjectId] || {};
+  return PYQ_YEARS.filter((year) => years[year]).length;
+}
+
+function renderPyqSummary() {
+  const el = document.getElementById("pyqSummary");
+  if (!el) return;
+  const total = SUBJECTS.length * PYQ_YEARS.length;
+  const done = SUBJECTS.reduce((sum, subject) => sum + pyqDoneCount(subject.id), 0);
+  el.textContent =
+    "PYQ practice: " + done + " of " + total + " papers done" +
+    (done === total ? " — saare saal ke paper ho gaye!" : " · har subject ke neeche saal tick karo.");
+}
+
+function pyqSection(subject) {
+  const section = document.createElement("div");
+  section.className = "pyq-section";
+
+  const head = document.createElement("p");
+  head.className = "pyq-head";
+  head.textContent =
+    "PYQ practice · " + pyqDoneCount(subject.id) + "/" + PYQ_YEARS.length + " papers";
+  section.appendChild(head);
+
+  const years = document.createElement("div");
+  years.className = "pyq-years";
+  PYQ_YEARS.forEach((year) => {
+    const label = document.createElement("label");
+    label.className = "pyq-year";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = Boolean((state.pyqYears[subject.id] || {})[year]);
+    box.setAttribute("aria-label", subject.code + " " + year + " PYQ practiced");
+    box.addEventListener("change", () => {
+      if (!state.pyqYears[subject.id]) state.pyqYears[subject.id] = {};
+      state.pyqYears[subject.id][year] = box.checked;
+      // Keep the old single PYQ flag in sync for older saved data.
+      state.pyq[subject.id] = pyqDoneCount(subject.id) > 0;
+      saveState();
+      renderSubjects();
+      renderPyqSummary();
+    });
+    const text = document.createElement("span");
+    text.textContent = String(year);
+    if (box.checked) text.className = "done-text";
+    label.append(box, text);
+    years.appendChild(label);
+  });
+  section.appendChild(years);
+  return section;
+}
+
 function renderSubjects() {
   const grid = document.getElementById("subjectGrid");
   grid.innerHTML = "";
@@ -134,14 +190,8 @@ function renderSubjects() {
       list.appendChild(row);
     }
 
-    const pyqRow = checkboxRow("PYQ practice", Boolean(state.pyq[subject.id]), (checked) => {
-      state.pyq[subject.id] = checked;
-      saveState();
-    });
-    pyqRow.classList.add("pyq-row");
-    list.appendChild(pyqRow);
-
     card.appendChild(list);
+    card.appendChild(pyqSection(subject));
     grid.appendChild(card);
   });
 }
@@ -260,10 +310,12 @@ document.getElementById("resetProgress").addEventListener("click", () => {
   if (!window.confirm("Saara unit progress reset kar dein? Tasks bane rahenge.")) return;
   state.units = {};
   state.pyq = {};
+  state.pyqYears = {};
   state.revisions = {};
   saveState();
   renderSubjects();
   renderOverall();
+  renderPyqSummary();
   renderRevisionDue();
 });
 
@@ -338,6 +390,7 @@ document.getElementById("themeToggle").addEventListener("click", () => {
 renderThemeToggle();
 renderSubjects();
 renderOverall();
+renderPyqSummary();
 renderRevisionDue();
 renderTasks();
 renderTimer();

@@ -10,10 +10,10 @@ Built in small, real steps — one useful improvement at a time.
 - [x] v0.1 — 25-minute focus timer
 - [x] v0.2 — Dark mode toggle, remembered between visits
 - [x] v0.3 — Revision dates: mark a unit revised and see what is due again
+- [x] v0.4 — PYQ tracker with year-wise practice status
 
 ## Next
 
-- [ ] PYQ tracker with year-wise practice status
 - [ ] Study streak calendar
 - [ ] Export / import progress as JSON
 - [ ] Hindi / English language toggle
