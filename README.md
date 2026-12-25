@@ -8,10 +8,11 @@ ExamSaathi helps a student answer three questions at a glance:
 2. How much of the syllabus is actually complete?
 3. What should I revise or finish next?
 
-## Features (v0.4)
+## Features (v0.5)
 
 - Six B.Tech 3rd-semester subjects with a 5-unit checklist each
 - Year-wise PYQ tracker: tick each previous-year paper (2022–2026) per subject, with a per-subject count and an overall "papers done" summary
+- Study streak calendar: last 28 days at a glance, current streak count, and today auto-marked when you complete a unit, PYQ, revision, target or focus session (or mark it manually)
 - Overall progress bar that updates as units are completed
 - Custom task list for today's targets
 - 25-minute focus timer

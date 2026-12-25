@@ -14,7 +14,7 @@ const PYQ_YEARS = [2026, 2025, 2024, 2023, 2022];
 const STORAGE_KEY = "exam-saathi-v1";
 
 function defaultState() {
-  return { units: {}, pyq: {}, pyqYears: {}, tasks: [], revisions: {} };
+  return { units: {}, pyq: {}, pyqYears: {}, tasks: [], revisions: {}, studyDays: {} };
 }
 
 function loadState() {
@@ -28,6 +28,7 @@ function loadState() {
       pyqYears: parsed.pyqYears || {},
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       revisions: parsed.revisions || {},
+      studyDays: parsed.studyDays && typeof parsed.studyDays === "object" ? parsed.studyDays : {},
     };
   } catch {
     return defaultState();
@@ -71,9 +72,65 @@ function revisionStatus(key) {
 
 function markRevised(key) {
   state.revisions[key] = todayKey();
+  markStudiedToday();
   saveState();
   renderSubjects();
   renderRevisionDue();
+  renderStreak();
+}
+
+// Study streak: one mark per calendar day, saved with the rest of the state.
+function dateKeyDaysAgo(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return todayKey(d);
+}
+
+function markStudiedToday() {
+  state.studyDays[todayKey()] = true;
+}
+
+function currentStreak() {
+  // A streak is not broken until a full day is missed, so when today is
+  // not marked yet, count back from yesterday.
+  let streak = 0;
+  for (let i = state.studyDays[todayKey()] ? 0 : 1; ; i += 1) {
+    if (!state.studyDays[dateKeyDaysAgo(i)]) break;
+    streak += 1;
+  }
+  return streak;
+}
+
+function renderStreak() {
+  const summary = document.getElementById("streakSummary");
+  const calendar = document.getElementById("streakCalendar");
+  const toggle = document.getElementById("studyTodayToggle");
+  if (!summary || !calendar || !toggle) return;
+
+  const todayDone = Boolean(state.studyDays[todayKey()]);
+  const streak = currentStreak();
+  const totalDays = Object.keys(state.studyDays).filter((key) => state.studyDays[key]).length;
+  summary.textContent =
+    streak > 0
+      ? "🔥 " + streak + (streak === 1 ? " day" : " days") + " streak · " + totalDays +
+        (totalDays === 1 ? " total study day" : " total study days") +
+        (todayDone ? " · aaj ho gaya!" : " · aaj mark karke streak bachao.")
+      : "Aaj se streak shuru karo — ek unit ya ek focus session hi kaafi hai.";
+
+  toggle.textContent = todayDone ? "✓ Studied today" : "Mark today studied";
+  toggle.setAttribute("aria-pressed", String(todayDone));
+
+  calendar.innerHTML = "";
+  for (let i = 27; i >= 0; i -= 1) {
+    const key = dateKeyDaysAgo(i);
+    const studied = Boolean(state.studyDays[key]);
+    const cell = document.createElement("span");
+    cell.className = "streak-day" + (studied ? " studied" : "") + (i === 0 ? " today" : "");
+    cell.textContent = String(Number(key.slice(8, 10)));
+    cell.title = key + (studied ? " · studied" : " · not marked");
+    cell.setAttribute("aria-label", cell.title);
+    calendar.appendChild(cell);
+  }
 }
 
 function subjectDoneCount(subjectId) {
@@ -123,9 +180,11 @@ function pyqSection(subject) {
       state.pyqYears[subject.id][year] = box.checked;
       // Keep the old single PYQ flag in sync for older saved data.
       state.pyq[subject.id] = pyqDoneCount(subject.id) > 0;
+      if (box.checked) markStudiedToday();
       saveState();
       renderSubjects();
       renderPyqSummary();
+      renderStreak();
     });
     const text = document.createElement("span");
     text.textContent = String(year);
@@ -168,10 +227,12 @@ function renderSubjects() {
       const key = unitKey(subject.id, unit);
       const row = checkboxRow("Unit " + unit, Boolean(state.units[key]), (checked) => {
         state.units[key] = checked;
+        if (checked) markStudiedToday();
         saveState();
         renderSubjects();
         renderOverall();
         renderRevisionDue();
+        renderStreak();
       });
       if (state.units[key]) {
         const status = revisionStatus(key);
@@ -271,8 +332,10 @@ function renderTasks() {
     box.setAttribute("aria-label", "Mark target done");
     box.addEventListener("change", () => {
       state.tasks[index].done = box.checked;
+      if (box.checked) markStudiedToday();
       saveState();
       renderTasks();
+      renderStreak();
     });
 
     const text = document.createElement("span");
@@ -348,6 +411,9 @@ document.getElementById("timerToggle").addEventListener("click", () => {
     if (secondsLeft <= 0) {
       secondsLeft = 0;
       stopTimer();
+      markStudiedToday();
+      saveState();
+      renderStreak();
       window.alert("Focus session complete. Chhota break lo, phir agla unit.");
     }
     renderTimer();
@@ -387,10 +453,19 @@ document.getElementById("themeToggle").addEventListener("click", () => {
   renderThemeToggle();
 });
 
+document.getElementById("studyTodayToggle").addEventListener("click", () => {
+  const key = todayKey();
+  if (state.studyDays[key]) delete state.studyDays[key];
+  else state.studyDays[key] = true;
+  saveState();
+  renderStreak();
+});
+
 renderThemeToggle();
 renderSubjects();
 renderOverall();
 renderPyqSummary();
 renderRevisionDue();
+renderStreak();
 renderTasks();
 renderTimer();

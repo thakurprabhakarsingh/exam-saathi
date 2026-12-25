@@ -253,3 +253,24 @@ h2 { margin: 0 0 1rem; font-size: 1.3rem; }
   flex: none;
 }
 .btn-revise:hover { background: var(--bg); border-color: var(--green); color: var(--green); }
+
+.streak-panel { margin-top: 1.75rem; }
+.streak-summary { margin: 0.6rem 0 0.9rem; font-weight: 600; }
+.streak-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.4rem;
+  max-width: 420px;
+}
+.streak-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.streak-day.studied { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+.streak-day.today { box-shadow: inset 0 0 0 2px var(--accent); }
